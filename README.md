@@ -179,7 +179,8 @@ data/
 ```
 
 - Lịch sử **lưu vĩnh viễn**, không bao giờ tự xoá.
-- **Reset** chỉ xoá phiên đang mở, giữ nguyên toàn bộ lịch sử các phiên trước.
+- **Reset** (Admin → Cài đặt → Đặt lại) chỉ xoá phiên đang mở, giữ nguyên toàn bộ lịch sử các phiên trước.
+- **Xoá toàn bộ lịch sử & kho** (Admin → Cài đặt → Khu vực nguy hiểm → *Xoá tất cả*, API `POST /api/admin/wipe` với `{"confirm":"WIPE"}`) xoá **sạch** mọi phiên (lịch sử, phân chia, nhân viên, khách) và toàn bộ kho khách hàng → Admin nhập liệu lại từ đầu và quay từ đầu. **Không thể hoàn tác.** Không cho chạy khi đang quay/tự động (409).
 - Ràng buộc **UNIQUE ở tầng database** (không chỉ ở code) + transaction `BEGIN IMMEDIATE` → không thể sinh bản ghi trùng dù có nhiều luồng.
 - Truy cập `data/*.db` và `data/.admin-token` qua HTTP bị **chặn 403**.
 
