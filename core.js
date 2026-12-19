@@ -133,8 +133,8 @@
       volume: 0.8,
       caseInsensitive: false,
       maskAlways: true,    // luôn bật, không cho tắt
-      refillWarehouse: true, // hết đợt → tự nạp lại khách từ đầu
-      maxCycles: 0          // 0 = không giới hạn số đợt
+      refillWarehouse: false, // hết danh sách khách → DỪNG, hiện tổng kết
+      maxCycles: 1          // 0 = không giới hạn số đợt
     };
   }
 

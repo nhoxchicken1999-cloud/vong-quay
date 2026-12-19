@@ -109,6 +109,9 @@ section("3. Cấu hình")
 s = engine.default_settings()
 ok(s["maskAlways"] is True, "default maskAlways = True")
 ok(s["spinDuration"] == 6000 and s["revealMs"] == 3000, "default thời lượng")
+# mặc định MỚI: quay hết danh sách khách là dừng (không nạp lại kho)
+ok(s["refillWarehouse"] is False, "default refillWarehouse = False (hết danh sách là dừng)")
+ok(s["maxCycles"] == 1, "default maxCycles = 1", s["maxCycles"])
 m = engine.merge_settings(s, {"spinDuration": 4321})
 ok(m["spinDuration"] in engine.SPIN_DURATIONS, "spinDuration snap về lựa chọn hợp lệ",
    m["spinDuration"])
@@ -466,12 +469,15 @@ try:
     ok(app.spin_once() is False, "spin_once trả False khi hết khách + tắt nạp kho")
 
     # ══ MÔ HÌNH KHO: hết khách → tự mở ĐỢT mới, nạp lại từ đầu ══
+    # (mặc định mới là dừng sau 1 đợt; muốn test nhánh nạp kho phải
+    #  bật refillWarehouse + maxCycles = 0)
     seen.clear()
     res2 = app.create_session(["A", "B"],
                               [{"id": engine.uid("cl"), "user": "kho%02d" % i,
                                 "phone": ""} for i in range(3)],
                               {"spinDuration": 3000, "revealMs": 2000, "roundPause": 0,
-                               "cyclePause": 0, "autoDelay": 0, "refillWarehouse": True},
+                               "cyclePause": 0, "autoDelay": 0,
+                               "refillWarehouse": True, "maxCycles": 0},
                               force=True)
     ok(res2["ok"], "tạo phiên thứ hai (mô hình kho)", res2)
     ok(dbmod.warehouse_count(app.db) == 10,

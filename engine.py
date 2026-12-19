@@ -279,8 +279,10 @@ def default_settings():
         "caseInsensitive": False,
         "maskAlways": True,       # luôn bật, không cho tắt
         # ── Kho khách hàng ──
-        "refillWarehouse": True,  # hết đợt → tự nạp lại khách từ đầu
-        "maxCycles": 0,           # 0 = không giới hạn số đợt
+        # False = quay hết danh sách khách là DỪNG + hiện tổng kết.
+        # Chỉ bật True khi thật sự muốn nạp lại cả kho để mở đợt mới.
+        "refillWarehouse": False,
+        "maxCycles": 1,           # 0 = không giới hạn số đợt
     }
 
 

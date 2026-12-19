@@ -538,8 +538,12 @@ async function main() {
       // lượt quay ở mục 8 có thể còn đang trong pha reveal → chờ tắt hẳn
       await waitSpin();
       // mô hình kho: username đã phân ở phiên TRƯỚC vẫn được đưa vào phiên mới
+      // (mặc định mới: hết danh sách là dừng → muốn test tự nạp kho phải
+      //  truyền refillWarehouse=true + maxCycles=0)
       const again = await httpJson(port, '/api/admin/session', token, 'POST', {
-        staff: staff.join('\n'), clients: clientText, force: true
+        staff: staff.join('\n'), clients: clientText,
+        settings: Object.assign({}, settings, { refillWarehouse: true, maxCycles: 0 }),
+        force: true
       });
       ok(again.status === 200 && again.data.ok === true,
         'App cho phép username trùng phiên trước (kho theo phiên)', again.data);

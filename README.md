@@ -245,6 +245,8 @@ Display **không bao giờ** nhận dữ liệu thô. Việc che thực hiện *
 | Âm thanh chúc mừng | Bật / Tắt |
 | Âm lượng | 0–100 % |
 | Chế độ | Thủ công / Tự động |
+| Số đợt tối đa | 1–999 (0 = không giới hạn) — **mặc định 1** |
+| Nạp lại kho sau mỗi đợt | Bật / Tắt — **mặc định Tắt**: quay hết danh sách khách là **dừng** và hiện tổng kết |
 
 Display tắt âm thanh mặc định (chính sách autoplay của trình duyệt). Người xem chạm vào nút loa ở header **một lần** để mở khoá âm thanh.
 

@@ -301,7 +301,9 @@ export function defaultSettings() {
     volume: 0.8,
     caseInsensitive: false,
     maskAlways: true,
-    refillWarehouse: true,
+    // false = quay hết danh sách khách là DỪNG và hiện tổng kết.
+    // Bật true chỉ khi thật sự muốn nạp lại cả kho để mở đợt mới.
+    refillWarehouse: false,
     maxCycles: 1,
   };
 }

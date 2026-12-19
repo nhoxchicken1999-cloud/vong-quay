@@ -760,6 +760,9 @@
 
     var mc = document.activeElement !== $('maxCyclesInput') ? $('maxCyclesInput') : null;
     if (mc) mc.value = String(s.maxCycles != null ? s.maxCycles : 1);
+
+    var rf = $('swRefill');
+    if (rf) rf.setAttribute('aria-checked', (s.refillWarehouse != null ? !!s.refillWarehouse : false) ? 'true' : 'false');
   }
 
   function renderSettingsInfo() {
@@ -806,6 +809,18 @@
             toast('Không lưu được số đợt.', 'err');
           }
         });
+      });
+    }
+
+    var rfBtn = $('swRefill');
+    if (rfBtn) {
+      rfBtn.addEventListener('click', function () {
+        var on = rfBtn.getAttribute('aria-checked') !== 'true';
+        rfBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+        saveSettings({ refillWarehouse: on });
+        toast(on
+          ? 'Hết đợt sẽ NẠP LẠI cả kho và mở đợt mới.'
+          : 'Quay hết danh sách khách là DỪNG, hiện tổng kết.', 'ok');
       });
     }
     $('findBtn').addEventListener('click', doFind);
