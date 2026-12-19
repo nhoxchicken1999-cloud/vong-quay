@@ -1,0 +1,24 @@
+# Render.com Blueprint — Vòng quay phân khách V3
+# Deploy: https://dashboard.render.com/select-repo?type=blueprint
+# (chọn repo này → Render tự đọc file này và tạo service)
+services:
+  - type: web
+    name: vong-quay
+    runtime: python
+    plan: free                     # 750 giờ/tháng, đủ chạy liên tục 1 tháng
+    region: singapore               # gần Việt Nam nhất
+    buildCommand: "python3 -c 'import sys; print(sys.version)'"   # chỉ stdlib → không cần cài gì
+    startCommand: "python3 start.py"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Render tự gán biến PORT — server.py đã đọc PORT (xem dòng PORT = …)
+      - key: VQ_HOST
+        value: "0.0.0.0"
+      - key: VQ_NO_BROWSER
+        value: "1"
+      - key: VQ_DATA_DIR
+        value: /tmp/vq-data          # free plan không có disk → dùng /tmp (mất khi restart)
+      - key: VQ_ADMIN_TOKEN
+        sync: false                  # Render sẽ hỏi nhập giá trị này khi tạo — TỰ ĐẶT mật khẩu dài

@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vòng quay phân khách · Quản trị</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<!-- ════════ Cổng xác thực ════════ -->
+<div class="overlay show" id="gate">
+  <div class="modal" style="width:min(460px,100%)">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div class="brand-mark" data-ic="lock" style="width:44px;height:44px;border-radius:14px"></div>
+      <div>
+        <h3 style="margin:0">Khu vực quản trị</h3>
+        <p style="margin:0;font-size:12.5px">Cần mã xác thực để truy cập</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="gateToken">Mã xác thực (in ra ở terminal khi khởi động)</label>
+      <input class="input" id="gateToken" type="password" autocomplete="off" placeholder="Dán mã xác thực…">
+    </div>
+    <p id="gateMsg" style="color:var(--danger);font-size:12.5px;min-height:18px;margin-top:10px"></p>
+    <div class="actions">
+      <a class="btn ghost" href="index.html" target="_blank" rel="noopener">Mở trình chiếu</a>
+      <button class="btn primary" id="gateBtn">Vào quản trị</button>
+    </div>
+  </div>
+</div>
+
+<div class="admin" id="app" style="display:none">
+
+  <!-- ════════ Sidebar ════════ -->
+  <aside class="side">
+    <div class="side-brand">
+      <div class="brand-mark" data-ic="wheel"></div>
+      <div>
+        <h1>VÒNG QUAY<br>PHÂN KHÁCH</h1>
+        <div class="sub">V3 PREMIUM · LOCAL</div>
+      </div>
+    </div>
+
+    <div class="nav-sec">Tổng quan</div>
+    <button class="nav-item active" data-panel="overview">
+      <span data-ic="dashboard"></span>Tổng quan
+    </button>
+
+    <div class="nav-sec">Dữ liệu</div>
+    <button class="nav-item" data-panel="staff">
+      <span data-ic="users"></span>Danh sách nhân viên
+      <span class="cnt" id="cntStaff">0</span>
+    </button>
+    <button class="nav-item" data-panel="clients">
+      <span data-ic="user"></span>Danh sách khách hàng
+      <span class="cnt" id="cntClients">0</span>
+    </button>
+    <button class="nav-item" data-panel="warehouse">
+      <span data-ic="archive"></span>Kho khách hàng
+      <span class="cnt" id="cntWarehouse">0</span>
+    </button>
+
+    <div class="nav-sec">Vận hành</div>
+    <button class="nav-item" data-panel="control">
+      <span data-ic="target"></span>Điều khiển vòng quay
+    </button>
+    <button class="nav-item" data-panel="history">
+      <span data-ic="list"></span>Kết quả phân chia
+    </button>
+
+    <div class="nav-sec">Hệ thống</div>
+    <button class="nav-item" data-panel="settings">
+      <span data-ic="settings"></span>Cài đặt
+    </button>
+
+    <div class="side-foot">
+      <div class="side-status" id="sideStatus">
+        <b>Chưa có phiên</b>
+        Kết nối: đang kiểm tra…
+      </div>
+      <a class="btn ghost block sm" href="index.html" target="_blank" rel="noopener"
+         style="margin-top:10px;justify-content:center">
+        <span data-ic="monitor"></span>Mở màn hình trình chiếu
+      </a>
+    </div>
+  </aside>
+
+  <!-- ════════ Nội dung ════════ -->
+  <main class="main">
+
+    <!-- ───── Tổng quan ───── -->
+    <section class="panel active" id="p-overview">
+      <div class="topbar">
+        <div>
+          <h2>Tổng quan phiên phân chia</h2>
+          <div class="lead" id="ovLead">Chưa có phiên nào được khởi tạo.</div>
+        </div>
+        <div class="right">
+          <span class="badge gray" id="ovCode">—</span>
+          <span class="badge live" id="ovSse"><span class="dot"></span><span id="ovSseText">KẾT NỐI…</span></span>
+          <button class="btn sm" id="btnRefresh"><span data-ic="refresh"></span>Làm mới</button>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:16px">
+        <div class="stat-card" style="--c:#2563EB;--cb:#EFF4FF">
+          <div class="ic" data-ic="users"></div>
+          <div><div class="v" id="scTotal">0</div><div class="k">Tổng khách hàng</div></div>
+        </div>
+        <div class="stat-card" style="--c:#16A34A;--cb:#E9F9EF">
+          <div class="ic" data-ic="userCheck"></div>
+          <div><div class="v" id="scDone">0</div><div class="k">Đã phân chia</div></div>
+        </div>
+        <div class="stat-card" style="--c:#D97706;--cb:#FDF3E3">
+          <div class="ic" data-ic="userClock"></div>
+          <div><div class="v" id="scLeft">0</div><div class="k">Khách còn lại</div></div>
+        </div>
+        <div class="stat-card" style="--c:#7C3AED;--cb:#F3EEFD">
+          <div class="ic" data-ic="layers"></div>
+          <div><div class="v" id="scRound">0</div><div class="k">Vòng hiện tại</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-h">
+          <h3>Tiến độ phân chia</h3>
+          <span class="spacer"></span>
+          <span class="chip gold" id="ovPoolChip">0 nhân viên trong vòng</span>
+        </div>
+        <div class="card-b">
+          <div class="progress gold" style="margin-bottom:8px"><i id="ovProg" style="width:0%"></i></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);font-weight:600">
+            <span id="ovProgText">0 / 0 khách đã được phân</span>
+            <span id="ovProgPct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-h"><h3>Nhân viên trong vòng hiện tại</h3><span class="spacer"></span>
+            <span class="badge blue" id="ovRoundBadge">Vòng 0</span></div>
+          <div class="card-b" style="padding:0">
+            <div class="scroll" style="max-height:340px">
+              <table class="table res-table">
+                <thead><tr><th>Nhân viên</th><th style="text-align:center">Đã nhận</th>
+                  <th style="width:180px">Trạng thái</th></tr></thead>
+                <tbody id="ovPoolBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Phân chia gần đây</h3><span class="spacer"></span>
+            <button class="btn ghost sm" data-goto="history">Xem tất cả</button></div>
+          <div class="card-b" style="padding:0">
+            <div class="scroll" style="max-height:340px">
+              <table class="table">
+                <thead><tr><th>STT</th><th>Khách</th><th>Nhân viên</th><th>Vòng</th></tr></thead>
+                <tbody id="ovHistBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Nhân viên ───── -->
+    <section class="panel" id="p-staff">
+      <div class="topbar">
+        <div><h2>Danh sách nhân viên</h2>
+          <div class="lead">Mỗi dòng một tên. Danh sách được khoá khi phiên đang chạy.</div></div>
+        <div class="right">
+          <button class="btn sm" id="stSample"><span data-ic="sparkles"></span>Dữ liệu mẫu</button>
+          <button class="btn sm danger" id="stClear"><span data-ic="trash"></span>Xoá nội dung</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="editor-head">
+          <h3>Danh sách nhập vào</h3>
+          <div class="right">
+            <label class="label" style="gap:8px">
+              <input type="checkbox" id="optCI" style="accent-color:var(--primary)">
+              Không phân biệt HOA/thường
+            </label>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div class="field">
+            <label for="taStaff">Tên nhân viên (mỗi dòng một tên)</label>
+            <textarea class="textarea" id="taStaff" spellcheck="false"
+              placeholder="William&#10;Keisha&#10;Xian"></textarea>
+          </div>
+          <div class="counters" id="stCounters"></div>
+          <div class="preview-box" id="stPreview"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Nhân viên của phiên hiện tại</h3><span class="spacer"></span>
+          <span class="chip blue" id="stChip">0 nhân viên</span></div>
+        <div class="card-b" style="padding:0">
+          <div class="scroll" style="max-height:420px">
+            <table class="table res-table">
+              <thead><tr><th style="width:54px">#</th><th>Nhân viên</th>
+                <th style="width:130px">Mã đài</th>
+                <th style="text-align:center;width:110px">Đã nhận</th>
+                <th style="width:190px">Trạng thái vòng</th></tr></thead>
+              <tbody id="stBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Khách hàng ───── -->
+    <section class="panel" id="p-clients">
+      <div class="topbar">
+        <div><h2>Danh sách khách hàng</h2>
+          <div class="lead">Mỗi dòng: <code>username</code> hoặc <code>username, số điện thoại</code>. Trùng username sẽ bị loại.</div></div>
+        <div class="right">
+          <button class="btn sm" id="clCsv"><span data-ic="upload"></span>Nhập CSV</button>
+          <input type="file" id="clFile" accept=".csv,.txt" hidden>
+          <button class="btn sm danger" id="clClear"><span data-ic="trash"></span>Xoá nội dung</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="editor-head">
+          <h3>Danh sách nhập vào</h3>
+          <div class="right">
+            <span class="badge gray" id="clPhoneBadge">0 SĐT</span>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div class="field">
+            <label for="taClients">Khách hàng (mỗi dòng một khách)</label>
+            <textarea class="textarea" id="taClients" spellcheck="false" style="min-height:180px"
+              placeholder="user001, 0901234567&#10;user002&#10;user003, 0912345678"></textarea>
+          </div>
+          <div class="counters" id="clCounters"></div>
+          <div id="clConflict"></div>
+          <div class="preview-box" id="clPreview"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Hàng chờ của phiên hiện tại</h3><span class="spacer"></span>
+          <div class="search" style="width:240px">
+            <span data-ic="search"></span>
+            <input class="input" id="qQueue" placeholder="Tìm username / SĐT…">
+          </div>
+        </div>
+        <div class="card-b" style="padding:0">
+          <div class="scroll" style="max-height:440px">
+            <table class="table">
+              <thead><tr><th>#</th><th>Username</th><th>Số điện thoại</th><th>Trạng thái</th></tr></thead>
+              <tbody id="qBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Kho khách hàng ───── -->
+    <section class="panel" id="p-warehouse">
+      <div class="topbar">
+        <div><h2>Kho khách hàng</h2>
+          <div class="lead">Khách trong kho được nạp lại từ đầu mỗi đợt. Thêm/bớt tại đây áp dụng cho mọi đợt sau.</div></div>
+        <div class="right">
+          <span class="badge blue" id="whChip">0 khách</span>
+          <button class="btn sm danger" id="whClear"><span data-ic="trash"></span>Xoá kho</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="editor-head">
+          <h3>Nhập kho chờ quay sau</h3>
+          <div class="right">
+            <button class="btn sm primary" id="whAdd"><span data-ic="plus"></span>Nhập kho</button>
+          </div>
+        </div>
+        <div class="editor-body">
+          <div class="field">
+            <label for="taWarehouse">Mỗi dòng: <code>username</code> hoặc <code>username, số điện thoại</code></label>
+            <textarea class="textarea" id="taWarehouse" spellcheck="false" style="min-height:150px"
+              placeholder="hoang0093, 0901111222&#10;hoang0094"></textarea>
+          </div>
+          <div class="counters" id="whCounters"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>Khách đang có trong kho</h3><span class="spacer"></span>
+          <div class="search" style="width:260px">
+            <span data-ic="search"></span>
+            <input class="input" id="qWarehouse" placeholder="Tìm username / SĐT…">
+          </div>
+        </div>
+        <div class="card-b" style="padding:0">
+          <div class="scroll" style="max-height:460px">
+            <table class="table">
+              <thead><tr><th style="width:64px">#</th><th>Username</th>
+                <th>Số điện thoại</th><th style="width:90px;text-align:right">Bớt</th></tr></thead>
+              <tbody id="whBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Điều khiển ───── -->
+    <section class="panel" id="p-control">
+      <div class="topbar">
+        <div><h2>Điều khiển vòng quay</h2>
+          <div class="lead">Máy chủ là nguồn duy nhất quyết định kết quả. Màn trình chiếu chỉ hiển thị.</div></div>
+        <div class="right">
+          <span class="badge gray" id="ctrlState">SẴN SÀNG</span>
+        </div>
+      </div>
+
+      <div class="grid-2" style="align-items:start">
+        <div class="stack">
+          <div class="ctrl-big">
+            <div class="wheel-wrap" style="width:min(100%,380px)">
+              <div class="pointer" id="ctrlPointer"></div>
+              <canvas class="wheel-canvas" id="ctrlWheel"></canvas>
+              <div class="hub">
+                <div class="hub-inner"><b id="ctrlHub">VÒNG 0</b><span id="ctrlHubSub">PHÂN KHÁCH</span></div>
+              </div>
+            </div>
+            <div class="now">
+              Nhân viên nhận khách
+              <b id="ctrlResult">—</b>
+            </div>
+            <div class="ctrl-buttons">
+              <button class="btn gold xl" id="btnSpin"><span data-ic="wheel"></span>QUAY PHÂN KHÁCH</button>
+            </div>
+            <div class="ctrl-buttons">
+              <button class="btn success" id="btnAuto"><span data-ic="play"></span>Quay tự động</button>
+              <button class="btn" id="btnPause" disabled><span data-ic="pause"></span>Tạm dừng</button>
+              <button class="btn danger" id="btnStop" disabled><span data-ic="stop"></span>Dừng</button>
+            </div>
+            <div class="locked-note" id="ctrlLock" style="display:none">
+              <span data-ic="lock"></span>
+              <span>Đang có lượt quay. Vui lòng chờ hiệu ứng kết thúc.</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Khách đang chờ</h3><span class="spacer"></span>
+              <span class="badge blue" id="ctrlQueue">0</span></div>
+            <div class="card-b" style="font-size:12.5px;color:var(--text-3)">
+              Kết quả được ghi vào cơ sở dữ liệu <b style="color:var(--text)">trước khi</b> vòng quay bắt đầu,
+              nên tải lại trang hay mất kết nối không bao giờ sinh lượt trùng.
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-h"><h3>Đợt & nạp lại kho</h3>
+              <span class="spacer"></span><span class="badge gold" id="cycBadge">Đợt 1</span></div>
+            <div class="card-b">
+              <div style="font-size:12.5px;color:var(--text-3);margin-bottom:12px">
+                Hết đợt, kho nạp lại <b style="color:var(--text)">từ đầu</b> cho nhân viên chưa nhận đủ vòng.
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="btn gold sm" id="btnCycle"><span data-ic="refresh"></span>Mở đợt mới</button>
+                <button class="btn sm" id="btnCopyAll"><span data-ic="copy"></span>Copy toàn bộ</button>
+                <button class="btn sm" id="btnExportCsv2"><span data-ic="download"></span>Xuất CSV</button>
+              </div>
+              <div style="display:flex;gap:14px;margin-top:14px;flex-wrap:wrap">
+                <div class="lbl" style="font-size:12px;color:var(--text-3)">
+                  <b style="display:block;color:var(--text);font-size:19px;font-variant-numeric:tabular-nums"
+                    id="cycDone">0</b>đã phân đợt này
+                </div>
+                <div class="lbl" style="font-size:12px;color:var(--text-3)">
+                  <b style="display:block;color:var(--text);font-size:19px;font-variant-numeric:tabular-nums"
+                    id="cycLeft">0</b>còn chờ
+                </div>
+                <div class="lbl" style="font-size:12px;color:var(--text-3)">
+                  <b style="display:block;color:var(--text);font-size:19px;font-variant-numeric:tabular-nums"
+                    id="cycRounds">0</b>vòng đợt này
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Tốc độ quay</h3></div>
+            <div class="card-b">
+              <div class="speed-row" style="border-top:0;padding-top:0">
+                <div class="lbl"><b>Thời gian một lượt</b><span>Áp dụng cho lượt kế tiếp</span></div>
+                <input type="range" id="spdRange" min="0" max="4" step="1" value="2" style="max-width:200px">
+                <div class="val" id="spdVal">6 giây</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Hiệu ứng và âm thanh</h3></div>
+            <div class="card-b">
+              <div class="toggle-row" style="border-top:0;padding-top:0">
+                <div class="lbl"><b>Pháo hoa</b><span>Bắn pháo hoa khi công bố kết quả</span></div>
+                <button class="switch" id="swFw" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="toggle-row">
+                <div class="lbl"><b>Confetti</b><span>Bắn giấy màu từ hai góc</span></div>
+                <button class="switch" id="swCf" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="toggle-row">
+                <div class="lbl"><b>Âm thanh quay</b><span>Tiếng tách khi kim quét qua từng ô</span></div>
+                <button class="switch" id="swSpin" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="toggle-row">
+                <div class="lbl"><b>Âm thanh chúc mừng</b><span>Nhạc chiến thắng khi công bố</span></div>
+                <button class="switch" id="swCel" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="toggle-row">
+                <div class="lbl"><b>Âm lượng tổng</b><span>0% – 100%</span></div>
+                <input type="range" id="volRange" min="0" max="100" step="5" style="max-width:160px">
+                <div class="val" id="volVal">80%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Thời gian công bố</h3></div>
+            <div class="card-b">
+              <div class="speed-row" style="border-top:0;padding-top:0">
+                <div class="lbl"><b>Giữ popup kết quả</b><span>Trước khi loại nhân viên khỏi vòng</span></div>
+                <select class="select" id="revealSel" style="max-width:160px">
+                  <option value="2000">2 giây</option>
+                  <option value="3000" selected>3 giây</option>
+                  <option value="5000">5 giây</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><h3>Phiên làm việc</h3></div>
+            <div class="card-b">
+              <div class="ctrl-pad">
+                <button class="btn" id="btnNewSession"><span data-ic="plus"></span>Khởi tạo phiên</button>
+                <button class="btn" id="btnExport"><span data-ic="download"></span>Xuất CSV</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Kết quả ───── -->
+    <section class="panel" id="p-history">
+      <div class="topbar">
+        <div><h2>Kết quả phân chia</h2>
+          <div class="lead" id="hLead">Lịch sử được lưu bền vững, không mất khi khởi động lại.</div></div>
+        <div class="right">
+          <button class="btn sm" id="btnExport2"><span data-ic="download"></span>Xuất CSV phiên</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-b">
+          <div class="grid-4" style="gap:12px">
+            <div class="field">
+              <label for="fSession">Phiên phân chia</label>
+              <select class="select" id="fSession"></select>
+            </div>
+            <div class="field">
+              <label for="fStaff">Nhân viên</label>
+              <select class="select" id="fStaff"><option value="">Tất cả nhân viên</option></select>
+            </div>
+            <div class="field">
+              <label for="fFrom">Từ ngày</label>
+              <input class="input" type="date" id="fFrom">
+            </div>
+            <div class="field">
+              <label for="fTo">Đến ngày</label>
+              <input class="input" type="date" id="fTo">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center">
+            <div class="search" style="flex:1;min-width:220px;max-width:420px">
+              <span data-ic="search"></span>
+              <input class="input" id="fQ" placeholder="Tìm username hoặc số điện thoại…">
+            </div>
+            <button class="btn primary sm" id="fApply"><span data-ic="search"></span>Lọc</button>
+            <button class="btn ghost sm" id="fClear"><span data-ic="x"></span>Xoá lọc</button>
+            <span class="badge gray" id="hCount">0 kết quả</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="res-table-wrap">
+          <table class="table res-table">
+            <thead><tr>
+              <th style="width:64px">STT</th>
+              <th style="width:120px">Mã phiên</th>
+              <th style="width:80px">Vòng</th>
+              <th>Username</th>
+              <th>Số điện thoại</th>
+              <th>Nhân viên nhận</th>
+              <th style="width:180px">Thời gian</th>
+              <th style="width:110px">Trạng thái</th>
+            </tr></thead>
+            <tbody id="hBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h"><h3>Thống kê theo nhân viên</h3><span class="spacer"></span>
+          <span class="badge blue" id="hsChip">—</span></div>
+        <div class="card-b" style="padding:0">
+          <table class="table">
+            <thead><tr><th>#</th><th>Nhân viên</th><th style="text-align:right">Số khách đã nhận</th></tr></thead>
+            <tbody id="hsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───── Cài đặt ───── -->
+    <section class="panel" id="p-settings">
+      <div class="topbar">
+        <div><h2>Cài đặt hệ thống</h2>
+          <div class="lead">Mọi thay đổi được lưu vào phiên hiện tại và phát realtime tới trình chiếu.</div></div>
+      </div>
+
+      <div class="grid-2" style="align-items:start">
+        <div class="card">
+          <div class="card-h"><h3>Chế độ vận hành</h3></div>
+          <div class="card-b">
+            <div class="settings-row" style="padding-top:0">
+              <div class="lbl"><b>Quay tự động</b><span>Tự quay liên tục cho tới khi hết khách</span></div>
+              <button class="switch" id="swAuto" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Tạm dừng sau lượt hiện tại</b><span>Không cắt ngang lượt đang quay</span></div>
+              <button class="switch" id="swPause" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="settings-row">
+              <div class="lbl"><b>Che dữ liệu trên trình chiếu</b>
+                <span>Luôn bật theo quy định bảo mật. Admin vẫn thấy dữ liệu gốc.</span></div>
+              <button class="switch" id="swMask" role="switch" aria-checked="true" disabled></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h3>Thông tin phiên</h3></div>
+          <div class="card-b">
+            <dl class="kv">
+              <dt>Mã phiên</dt><dd id="kvCode">—</dd>
+              <dt>Trạng thái</dt><dd id="kvStatus">—</dd>
+              <dt>Số nhân viên</dt><dd id="kvStaff">0</dd>
+              <dt>Tổng khách</dt><dd id="kvTotal">0</dd>
+              <dt>Đã phân chia</dt><dd id="kvDone">0</dd>
+              <dt>Vòng hiện tại</dt><dd id="kvRound">0</dd>
+              <dt>Khởi tạo lúc</dt><dd id="kvCreated">—</dd>
+              <dt>Lưu trữ</dt><dd>SQLite · data/vongquay.db</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h"><h3>Khu vực nguy hiểm</h3></div>
+        <div class="card-b">
+          <div class="settings-row" style="padding-top:0;border:0">
+            <div class="lbl"><b>Đặt lại phiên hiện tại</b>
+              <span>Xoá phiên đang chạy khỏi cơ sở dữ liệu. Lịch sử các phiên khác vẫn được giữ nguyên.</span></div>
+            <button class="btn danger" id="btnReset"><span data-ic="trash"></span>Đặt lại</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-h"><h3>Tra cứu lịch sử</h3>
+          <span class="spacer"></span><span class="badge gray">Toàn bộ phiên</span></div>
+        <div class="card-b">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div class="search" style="flex:1;min-width:220px">
+              <span data-ic="search"></span>
+              <input class="input" id="findQ" placeholder="Nhập username để xem đã được phân cho ai…">
+            </div>
+            <button class="btn primary" id="findBtn"><span data-ic="search"></span>Tra cứu</button>
+          </div>
+          <div id="findOut" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ════════ Hộp thoại xác nhận ════════ -->
+<div class="overlay" id="confirmBox">
+  <div class="modal">
+    <h3 id="cfTitle">Xác nhận</h3>
+    <p id="cfText">Bạn có chắc?</p>
+    <div class="actions">
+      <button class="btn ghost" id="cfNo">Huỷ</button>
+      <button class="btn danger" id="cfYes">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/shared.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

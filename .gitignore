@@ -1,0 +1,24 @@
+# Dữ liệu thật (SQLite, token) — KHÔNG đưa lên cloud
+data/
+*.db
+*.db-shm
+*.db-wal
+.admin-token
+.live-url
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# macOS
+.DS_Store
+
+# Đóng gói
+*.zip
+
+# Ảnh chụp màn hình (chỉ cần local, đỡ nặng repo)
+screenshots/

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vòng quay phân khách · Trình chiếu</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<div class="disp" id="disp">
+
+  <!-- ════════ Header ════════ -->
+  <header class="disp-head">
+    <div class="brand">
+      <div class="brand-mark" data-ic="wheel"></div>
+      <div>
+        <h1>VÒNG QUAY PHÂN KHÁCH</h1>
+        <div class="sub">Ngẫu nhiên · Công bằng · Minh bạch</div>
+      </div>
+    </div>
+
+    <div class="head-spacer"></div>
+
+    <span class="badge live" id="sseBadge" title="Kết nối realtime với máy chủ">
+      <span class="dot"></span><span id="sseText">ĐANG KẾT NỐI…</span>
+    </span>
+    <span class="badge gold" id="sessionBadge" style="display:none">
+      <span data-ic="target" data-ic-class="sm"></span><span id="sessionCode">—</span>
+    </span>
+
+    <button class="icon-btn" id="btnSound" title="Bật / tắt âm thanh" aria-label="Âm thanh"></button>
+    <button class="icon-btn" id="btnFs" title="Toàn màn hình" aria-label="Toàn màn hình" data-ic="maximize"></button>
+
+    <div class="clock">
+      <b id="clockTime">--:--:--</b>
+      <span id="clockDate">—</span>
+    </div>
+  </header>
+
+  <!-- ════════ 5 thẻ KPI ════════ -->
+  <div class="kpi-row">
+    <div class="kpi" style="--c:#2563EB;--cb:#EFF4FF">
+      <div class="kpi-ic" data-ic="users"></div>
+      <div class="kpi-txt"><b id="kpiTotal">0</b><span>Tổng khách hàng</span></div>
+    </div>
+    <div class="kpi" style="--c:#16A34A;--cb:#E9F9EF">
+      <div class="kpi-ic" data-ic="userCheck"></div>
+      <div class="kpi-txt"><b id="kpiDone">0</b><span>Đã phân chia</span></div>
+    </div>
+    <div class="kpi" style="--c:#D97706;--cb:#FDF3E3">
+      <div class="kpi-ic" data-ic="userClock"></div>
+      <div class="kpi-txt"><b id="kpiLeft">0</b><span>Khách còn lại</span></div>
+    </div>
+    <div class="kpi" style="--c:#7C3AED;--cb:#F3EEFD">
+      <div class="kpi-ic" data-ic="users"></div>
+      <div class="kpi-txt"><b id="kpiStaff">0</b><span>Tổng nhân viên</span></div>
+    </div>
+    <div class="kpi" style="--c:#D4A853;--cb:#FBF5E8">
+      <div class="kpi-ic" data-ic="layers"></div>
+      <div class="kpi-txt"><b id="kpiRound">0</b><span>Vòng hiện tại</span></div>
+    </div>
+  </div>
+
+  <!-- ════════ Tiến độ tổng thể ════════ -->
+  <div class="prog-row">
+    <div class="prog-label">
+      <span data-ic="target" data-ic-class="sm"></span>
+      <span>Tiến độ phân chia</span>
+    </div>
+    <div class="prog-track"><div class="progress gold"><i id="progBar"></i></div></div>
+    <div class="prog-pct" id="progPct">0%</div>
+  </div>
+
+  <!-- ════════ Bố cục 3 cột ════════ -->
+  <div class="disp-main">
+
+    <!-- Cột trái: danh sách nhân viên -->
+    <div class="col col-left">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <div class="card-h">
+          <span data-ic="users" data-ic-class="sm"></span>
+          <h3>Nhân viên trong vòng</h3>
+          <div class="spacer"></div>
+          <span class="chip gold" id="poolChip">0 chờ</span>
+        </div>
+        <div class="staff-list scroll" id="staffList"></div>
+      </div>
+    </div>
+
+    <!-- Cột giữa: vòng quay -->
+    <div class="col col-center">
+      <div class="stage">
+        <div class="now-label" id="nowLabel" style="visibility:hidden">USER KHÁCH ĐANG PHÂN</div>
+        <div class="now-user" id="nowUser">—</div>
+        <div class="now-round" id="nowRound">Chờ phiên phân chia…</div>
+
+        <div class="wheel-wrap">
+          <div class="pointer" id="pointer"></div>
+          <canvas class="wheel-canvas" id="wheel"></canvas>
+          <div class="hub">
+            <div class="hub-inner">
+              <b id="hubText">VÒNG QUAY</b>
+              <span>PHÂN KHÁCH</span>
+            </div>
+          </div>
+          <div class="spinning-tag" id="spinTag">
+            <span>ĐANG QUAY…</span>
+            <span class="spin-dots"><i></i><i></i><i></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cột phải: kết quả + lịch sử -->
+    <div class="col col-right">
+      <div class="card result-card">
+        <div class="card-h">
+          <span data-ic="medal" data-ic-class="sm"></span>
+          <h3>Kết quả lượt quay</h3>
+        </div>
+        <div class="result-body">
+          <div class="result-user">
+            <span data-ic="user" data-ic-class="sm"></span>
+            <div class="meta">
+              <div class="k">TÀI KHOẢN KHÁCH</div>
+              <div class="v" id="resUser">—</div>
+            </div>
+          </div>
+          <div class="result-staff" id="resStaffBox">
+            <span data-ic="userCheck" data-ic-class="sm"></span>
+            <div class="meta">
+              <div class="k">NHÂN VIÊN NHẬN KHÁCH</div>
+              <div class="v" id="resStaff">—</div>
+            </div>
+          </div>
+          <div class="result-rows">
+            <div class="mini-stat"><div class="k">VÒNG HIỆN TẠI</div><div class="v" id="resRound">—</div></div>
+            <div class="mini-stat"><div class="k">TỔNG SỐ KHÁCH ĐÃ NHẬN</div><div class="v" id="resTotal">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card hist-card">
+        <div class="card-h">
+          <span data-ic="list" data-ic-class="sm"></span>
+          <h3>Lịch sử phân chia</h3>
+          <div class="spacer"></div>
+          <span class="chip" id="histChip">0 lượt</span>
+        </div>
+        <div class="hist-list scroll-soft" id="histList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ Popup kết quả lượt quay ════════ -->
+<div class="overlay" id="resultOverlay">
+  <div class="result-modal">
+    <div class="band"></div>
+    <div class="inner">
+      <div class="result-medal" data-ic="trophy" data-ic-class="xl"></div>
+      <h2>PHÂN KHÁCH THÀNH CÔNG</h2>
+      <div class="tagline">Chúc mừng nhân viên đã nhận được khách hàng mới</div>
+
+      <div class="rcard-staff">
+        <div class="avatar lg" id="popAvatar" style="background:linear-gradient(145deg,#E7C176,#B98C34)">?</div>
+        <div class="meta">
+          <div class="k">NHÂN VIÊN</div>
+          <div class="v" id="popStaff" style="font-size:clamp(26px,3.2vw,54px);line-height:1.08">—</div>
+        </div>
+      </div>
+
+      <div class="rcard-grid">
+        <div class="rcard">
+          <div class="k">TÀI KHOẢN KHÁCH</div>
+          <div class="v" id="popUser">—</div>
+        </div>
+        <div class="rcard">
+          <div class="k">SỐ ĐIỆN THOẠI</div>
+          <div class="v" id="popPhone">—</div>
+        </div>
+        <div class="rcard">
+          <div class="k">VÒNG PHÂN CHIA</div>
+          <div class="v" id="popRound">—</div>
+        </div>
+        <div class="rcard">
+          <div class="k">TỔNG KHÁCH ĐÃ NHẬN</div>
+          <div class="v" id="popTotal">—</div>
+        </div>
+      </div>
+
+      <div class="foot" id="popFoot">Kết quả đã được ghi nhận an toàn</div>
+      <div class="result-timer" id="popTimer"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ Màn tổng kết phiên ════════ -->
+<div class="overlay" id="summaryOverlay">
+  <div class="modal" style="width:min(860px,100%);text-align:center">
+    <div class="sum-head">
+      <div class="result-medal" data-ic="trophy" data-ic-class="xl"></div>
+      <h2>HOÀN THÀNH PHÂN CHIA KHÁCH HÀNG</h2>
+      <div class="sum-sub" id="sumCode">—</div>
+    </div>
+    <div class="sum-grid">
+      <div class="sum-cell"><b id="sumClients">0</b><span>Khách đã phân</span></div>
+      <div class="sum-cell"><b id="sumStaff">0</b><span>Nhân viên</span></div>
+      <div class="sum-cell"><b id="sumRounds">0</b><span>Số vòng</span></div>
+      <div class="sum-cell"><b id="sumDur">—</b><span>Thời gian</span></div>
+    </div>
+    <div class="card" style="box-shadow:none">
+      <div class="card-h"><span data-ic="medal" data-ic-class="sm"></span><h3>Khách hàng theo từng nhân viên</h3></div>
+      <div class="scroll" id="sumTableWrap" style="max-height:min(480px,48vh)">
+        <table class="table res-table"><thead><tr>
+          <th style="width:56px">Hạng</th><th>Nhân viên</th>
+          <th style="width:140px;text-align:right">Số khách nhận</th>
+        </tr></thead><tbody id="sumTable"></tbody></table>
+      </div>
+    </div>
+    <div class="sum-actions">
+      <button class="btn primary lg" id="sumCloseBtn" type="button">Đóng</button>
+      <button class="btn ghost lg" id="sumCopyBtn" type="button">Copy danh sách</button>
+    </div>
+    <div class="sum-close">Bấm Đóng để quay lại vòng quay · hoặc mở đợt mới từ trang Quản trị</div>
+  </div>
+</div>
+
+<!-- ════════ Banner hoàn thành vòng ════════ -->
+<div id="roundBanner" class="round-banner">
+  <div class="round-banner-in">
+    <span class="round-banner-ic" data-ic="checkCircle" data-ic-class="xl"></span>
+    <div class="round-banner-msg">
+      <div class="round-banner-title">HOÀN THÀNH VÒNG <b id="rbRound">1</b></div>
+      <div class="round-banner-sub"><b id="rbCount">0</b> khách đã được phân trong vòng này · Đang khôi phục danh sách nhân viên…</div>
+    </div>
+    <div class="round-count" id="rbCountNum">3</div>
+  </div>
+</div>
+
+<!-- ════════ Toast ════════ -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="assets/shared.js"></script>
+<script src="assets/display.js"></script>
+</body>
+</html>
