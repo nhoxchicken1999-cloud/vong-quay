@@ -677,6 +677,7 @@
     $('btnExport').addEventListener('click', exportCsv);
     $('btnExport2').addEventListener('click', exportCsv);
     $('btnReset').addEventListener('click', doReset);
+    $('btnWipe').addEventListener('click', doWipe);
 
     bindSpeed();
     bindEffectToggles();
@@ -853,6 +854,29 @@
           refresh();
         } else {
           toast((r.data && r.data.error) || 'Không thể đặt lại.', 'err');
+        }
+      });
+    });
+  }
+
+  function doWipe() {
+    confirmBox('Xoá TOÀN BỘ lịch sử và kho?',
+      'Toàn bộ phiên (lịch sử phân chia, nhân viên, khách) và toàn bộ kho khách hàng sẽ bị xoá sạch. ' +
+      'Sau đó Admin phải nhập liệu lại từ đầu. Thao tác này KHÔNG THỂ HOÀN TÁC.',
+      'Xoá tất cả').then(function (yes) {
+      if (!yes) return;
+      apiPost('/api/admin/wipe', { confirm: 'WIPE' }).then(function (r) {
+        if (r.ok) {
+          var d = (r.data && r.data.deleted) || {};
+          var total = 0;
+          Object.keys(d).forEach(function (k) { total += (d[k] || 0); });
+          toast('Đã xoá sạch ' + total + ' bản ghi. Hãy tạo phiên mới.', 'ok');
+          S.histLoaded = false;
+          S.st = null;
+          refresh();
+          loadWarehouse();
+        } else {
+          toast((r.data && r.data.error) || 'Không thể xoá.', 'err');
         }
       });
     });

@@ -344,6 +344,23 @@ class App:
             self.push_state()
             return {"ok": True}
 
+    def wipe(self):
+        """Xoá SẠCH mọi phiên + toàn bộ kho → admin nhập liệu lại từ đầu.
+
+        Khác reset(): reset chỉ xoá phiên đang mở, còn các phiên cũ (lịch sử)
+        và kho khách vẫn còn. wipe() xoá hết, sau đó app vẫn chạy bình thường
+        và chờ Admin tạo phiên mới.
+        """
+        with self.lock:
+            self.auto = False
+            self.paused = False
+            self.active = None
+            self.session_id = None
+            self._rot.clear()
+            counts = dbmod.wipe_all(self.db)
+            self.push_state()
+            return {"ok": True, "deleted": counts}
+
     def update_settings(self, patch):
         with self.lock:
             sid = self.session_id
@@ -1107,6 +1124,15 @@ class Handler(BaseHTTPRequestHandler):
             if app.spinning or app.auto:
                 return self._err("Hãy dừng vòng quay trước khi đặt lại.", 409)
             return self._json(app.reset())
+
+        if path == "/api/admin/wipe":
+            # Xoá SẠCH: mọi phiên (lịch sử) + toàn bộ kho khách.
+            # Khác reset — reset chỉ xoá phiên đang mở.
+            if body.get("confirm") != "WIPE":
+                return self._err("Cần xác nhận.", 400)
+            if app.spinning or app.auto:
+                return self._err("Hãy dừng vòng quay trước khi xoá.", 409)
+            return self._json(app.wipe())
 
         return self._err("not found", 404)
 

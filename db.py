@@ -466,6 +466,23 @@ def delete_session(db, session_id):
         conn.execute("DELETE FROM sessions WHERE id=?", (session_id,))
 
 
+def wipe_all(db):
+    """Xoá SẠCH: mọi phiên (lịch sử, phân chia, nhân viên, khách) + toàn bộ kho.
+
+    Dùng khi muốn Admin nhập liệu lại từ đầu và quay từ đầu. Không xoá
+    bảng cấu trúc — chỉ xoá dữ liệu, nên app chạy tiếp bình thường.
+    Trả về dict đếm số bản ghi đã xoá.
+    """
+    counts = {}
+    with db.tx() as conn:
+        for tbl in ("assignments", "assigned_users", "clients", "staff", "sessions", "warehouse"):
+            try:
+                counts[tbl] = conn.execute("DELETE FROM " + tbl).rowcount or 0
+            except Exception:
+                counts[tbl] = 0
+    return counts
+
+
 # ─────────────────────────── Đọc dữ liệu ───────────────────────────
 
 def next_session_code(db):
