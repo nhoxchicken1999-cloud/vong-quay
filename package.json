@@ -1,0 +1,16 @@
+{
+  "name": "vong-quay",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Vòng quay phân khách — V3 Premium (Cloudflare Workers + Durable Object)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "check": "wrangler deploy --dry-run --outdir=.wrangler/dry",
+    "verify": "node tests/verify_cf.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

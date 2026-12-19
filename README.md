@@ -9,7 +9,68 @@
 
 ## 0. Deploy lên cloud (miễn phí)
 
-### Nhanh nhất: Cloudflare Tunnel (một lệnh)
+### ✅ Khuyến nghị: Cloudflare Workers — chạy 24/7, không cần máy này
+
+Bản chạy sẵn: **https://vong-quay.chinhthuc.workers.dev**
+Admin: `https://vong-quay.chinhthuc.workers.dev/admin?t=<VQ_ADMIN_TOKEN>`
+
+Chạy hoàn toàn trên hạ tầng Cloudflare (Worker + Static Assets + **1 Durable Object** giữ trạng thái). Không cần bật máy, không ngủ, không mất dữ liệu khi restart. Gói Free đủ dùng cho quy mô hàng nghìn khách.
+
+**Kiến trúc**
+
+| Thành phần | Vai trò |
+|---|---|
+| Worker ([`src/index.js`](src/index.js:71)) | Định tuyến trang tĩnh + chuyển `/api/*`, `/health` vào Durable Object |
+| Durable Object `VQApp` ([`src/index.js`](src/index.js:119)) | Nguồn chân lý duy nhất: dữ liệu, SSE broadcaster, vòng đời lượt quay, chế độ tự động (alarm) |
+| [`src/engine.js`](src/engine.js:1) | Port ESM của [`engine.py`](engine.py:1) — thuật toán, che dữ liệu, CSV, summary |
+| [`src/store.js`](src/store.js:1) | Port ESM của lớp truy cập dữ liệu trong [`db.py`](db.py:115) — JSON thay cho SQLite |
+| Static Assets | [`index.html`](index.html:1), [`admin.html`](admin.html:1), `assets/**` phục vụ từ biên |
+
+Toàn bộ dữ liệu nằm trong một blob JSON ở `storage` của Durable Object → **bền vững, sống qua restart**; `db.currentId` ghi nhớ phiên hiện tại.
+
+**Deploy lần đầu**
+
+```sh
+npm install
+npx wrangler login                                   # hoặc: export CLOUDFLARE_API_TOKEN=...
+npx wrangler secret put VQ_ADMIN_TOKEN               # dán mật khẩu Admin (≥ 16 ký tự)
+npx wrangler deploy
+```
+
+Cấu hình ở [`wrangler.jsonc`](wrangler.jsonc:1): tên Worker `vong-quay`, Durable Object `VQApp` (migration `v1`), `run_worker_first` chỉ cho các route cần Worker (`/`, `/admin`, `/display`, `/health`, `/api/*`) — `/assets/*` do Cloudflare phục vụ trực tiếp.
+
+**Cập nhật bản mới**
+
+```sh
+npx wrangler deploy
+```
+
+**Chạy thử ở máy (local)**
+
+```sh
+echo 'VQ_ADMIN_TOKEN=dev-token-local' > .dev.vars
+npx wrangler dev            # http://localhost:8787
+```
+
+**Kiểm chứng end-to-end bằng trình duyệt thật** (Display + Admin + 1 lượt quay + CSV + console sạch):
+
+```sh
+node tests/verify_cf.js https://vong-quay.chinhthuc.workers.dev <VQ_ADMIN_TOKEN>
+```
+
+**Xoá dữ liệu để nhập lại từ đầu**
+
+```sh
+curl -X POST https://vong-quay.chinhthuc.workers.dev/api/admin/wipe \
+  -H "X-Admin-Token: $VQ_ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"confirm":"WIPE"}'
+```
+
+> `.assetsignore` chặn mọi file mã nguồn/dữ liệu (`src/`, `*.py`, `data/`, `tests/`, `.dev.vars`, `wrangler.jsonc`…) khỏi bản public — kiểm tra lại bằng `curl -o /dev/null -w '%{http_code}' https://.../server.py` (phải là `404`).
+
+---
+
+### Cloudflare Tunnel (chạy trên máy này)
 
 ```sh
 ./public.sh

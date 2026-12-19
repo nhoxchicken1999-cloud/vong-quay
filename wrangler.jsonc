@@ -1,0 +1,48 @@
+/**
+ * wrangler.jsonc — Vòng quay phân khách · V3 Premium
+ * Cloudflare Worker + MỘT Durable Object (VQApp) giữ toàn bộ trạng thái.
+ *
+ * Deploy:
+ *   npx wrangler deploy
+ *   npx wrangler secret put VQ_ADMIN_TOKEN
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vong-quay",
+  "main": "src/index.js",
+  "compatibility_date": "2025-05-01",
+
+  // Trang tĩnh phục vụ từ chính repo (index.html, admin.html, assets/**)
+  // Chỉ các route cần Worker (để thêm header / đổi đường dẫn) mới đi qua Worker;
+  // /assets/* do Cloudflare phục vụ trực tiếp từ biên → nhanh và rẻ.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/index.html", "/admin", "/admin.html", "/display", "/favicon.ico", "/health", "/api/*"]
+  },
+
+  // Một Durable Object duy nhất — nguồn chân lý cho mọi dữ liệu
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "VQ",
+        "class_name": "VQApp"
+      }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["VQApp"]
+    }
+  ],
+
+  // Token Admin KHÔNG đặt ở đây (tránh lộ trong repo).
+  // • Production: `npx wrangler secret put VQ_ADMIN_TOKEN`
+  // • Dev local: tạo file `.dev.vars` chứa `VQ_ADMIN_TOKEN=...`
+
+  "observability": {
+    "enabled": true
+  }
+}
