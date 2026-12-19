@@ -9,6 +9,25 @@
 
 ## 0. Deploy lên cloud (miễn phí)
 
+### Nhanh nhất: Cloudflare Tunnel (một lệnh)
+
+```sh
+./public.sh
+```
+
+Script tự khởi động server (cổng 8080) nếu chưa chạy, mở Cloudflare Tunnel, rồi in ra:
+
+```
+TRÌNH CHIẾU : https://<tên-ngẫu-nhiên>.trycloudflare.com
+ADMIN       : https://<tên-ngẫu-nhiên>.trycloudflare.com/admin?t=<token>
+```
+
+URL được lưu ở `data/.public-url` (git-ignored). Chạy lại `./public.sh` sẽ dùng lại tunnel đang chạy; nếu đã tắt thì nó mở tunnel mới (URL mới).
+
+Tắt hẳn: `pkill -f 'cloudflared tunnel' && pkill -f 'python3 start.py'`
+
+> Tunnel miễn phí dẫn traffic từ Cloudflare về **máy đang chạy** → máy phải bật và có Internet. Cần chạy 24/7 độc lập thì dùng Render bên dưới.
+
 Code đã sẵn sàng cho PaaS: chỉ dùng thư viện chuẩn Python, đọc cổng từ biến `PORT` (Render/Heroku/Railway tự gán), token cố định qua `VQ_ADMIN_TOKEN`, ghi dữ liệu vào `VQ_DATA_DIR`.
 
 ### Render.com — miễn phí 750 giờ/tháng
