@@ -7,6 +7,41 @@
 
 ---
 
+## 0. Deploy lên cloud (miễn phí)
+
+Code đã sẵn sàng cho PaaS: chỉ dùng thư viện chuẩn Python, đọc cổng từ biến `PORT` (Render/Heroku/Railway tự gán), token cố định qua `VQ_ADMIN_TOKEN`, ghi dữ liệu vào `VQ_DATA_DIR`.
+
+### Render.com — miễn phí 750 giờ/tháng
+
+Repo đã đẩy lên GitHub: `https://github.com/nhoxchicken1999-cloud/vong-quay`
+
+1. Vào **https://dashboard.render.com/select-repo?type=blueprint** (đăng nhập bằng GitHub).
+2. Chọn repo `vong-quay` → Render tự đọc [`render.yaml`](render.yaml:1) và tạo service `vong-quay` (region Singapore, plan Free).
+3. Render hỏi giá trị `VQ_ADMIN_TOKEN` → nhập **một chuỗi dài ≥ 16 ký tự** (đây là mật khẩu Admin).
+4. Bấm **Apply** → chờ ~2 phút. Link dạng:
+   - Display: `https://vong-quay.onrender.com/`
+   - Admin: `https://vong-quay.onrender.com/admin?t=<VQ_ADMIN_TOKEN bạn vừa nhập>`
+
+**Lưu ý về gói Free:**
+- Server **ngủ sau 15 phút** không có truy cập; lần mở kế tiếp mất ~30–50 s khởi động. Giữ một tab Display mở (SSE ping 15 s) thì server không ngủ.
+- Không có ổ đĩa bền → dữ liệu SQLite nằm ở `/tmp/vq-data` và **mất khi redeploy/restart**. Muốn giữ dữ liệu: nâng lên plan Starter + gắn Disk, đổi `VQ_DATA_DIR` sang đường dẫn ổ đó.
+- Biến môi trường PaaS: `PORT` (tự gán), `VQ_HOST=0.0.0.0`, `VQ_NO_BROWSER=1`, `VQ_DATA_DIR`, `VQ_ADMIN_TOKEN`.
+
+### Nền tảng khác
+
+Cấu hình tương đương (chỉ cần 3 bước: start = `python3 start.py`, health = `/health`, env như trên):
+
+| Nền tảng | Gói miễn phí | Ghi chú |
+|---|---|---|
+| Railway | $5 credit/tháng | Start `python3 start.py`; có volume nếu cần giữ dữ liệu |
+| Koyeb | 1 service free | Dùng Dockerfile hoặc buildpack Python |
+| Fly.io | Hạn mức free | Có volume bền, hợp với SQLite |
+| Oracle Cloud Free Tier | VM ARM 24 GB RAM | Tự cài Python, chạy `python3 start.py` — bền nhất |
+
+> Vercel/Netlify **không** phù hợp: chúng là serverless, không giữ được HTTP server + SSE lâu dài.
+
+---
+
 ## 1. Khởi động
 
 ```bash
