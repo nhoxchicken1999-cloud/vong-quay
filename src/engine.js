@@ -302,7 +302,7 @@ export function defaultSettings() {
     caseInsensitive: false,
     maskAlways: true,
     refillWarehouse: true,
-    maxCycles: 0,
+    maxCycles: 1,
   };
 }
 

@@ -757,6 +757,9 @@
       $('volVal').textContent = vol + '%';
     }
     Sound.volume = typeof s.volume === 'number' ? s.volume : 0.8;
+
+    var mc = document.activeElement !== $('maxCyclesInput') ? $('maxCyclesInput') : null;
+    if (mc) mc.value = String(s.maxCycles != null ? s.maxCycles : 1);
   }
 
   function renderSettingsInfo() {
@@ -786,6 +789,25 @@
         scheduleRefresh(120);
       });
     });
+
+    var mcInput = $('maxCyclesInput');
+    if (mcInput) {
+      mcInput.addEventListener('change', function () {
+        var v = parseInt(mcInput.value, 10);
+        if (!Number.isFinite(v) || v < 0) v = 0;
+        v = Math.min(999, v);
+        mcInput.value = String(v);
+        S.settings = Object.assign({}, S.settings || {}, { maxCycles: v });
+        apiPost('/api/admin/settings', { settings: S.settings }).then(function (r) {
+          if (r.ok && r.data && r.data.ok !== false) {
+            if (r.data.settings) S.settings = r.data.settings;
+            toast(v > 0 ? ('Dừng sau ' + v + ' đợt — hết đợt sẽ hiện tổng kết.') : 'Quay vô hạn (kho tự nạp lại mãi).', 'ok');
+          } else {
+            toast('Không lưu được số đợt.', 'err');
+          }
+        });
+      });
+    }
     $('findBtn').addEventListener('click', doFind);
     $('findQ').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') doFind();

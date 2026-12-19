@@ -155,6 +155,28 @@ export class VQApp {
         }
         this.db = db;
         this.active = null;
+        // KHÔI PHỤC chế độ tự động: DO có thể bị Cloudflare cho ngủ giữa các
+        // lượt quay; nếu chỉ giữ auto trong RAM thì instance mới sẽ thấy
+        // auto=false và alarm() thoát ngay → auto chết im lặng giữa chừng.
+        try {
+          const rt = await this.ctx.storage.get('rt');
+          if (rt && typeof rt === 'object') {
+            this.auto = !!rt.auto;
+            this.paused = !!rt.paused;
+          }
+        } catch (e) {
+          console.error('[vq] storage.get(rt) lỗi:', e && e.message);
+        }
+        // Nếu đang bật tự động mà alarm đã mất (DO bị ngủ / lỗi tạm) → đặt lại
+        // để vòng quay tiếp tục thay vì dừng im lặng.
+        if (this.auto && !this.paused) {
+          try {
+            const a = await this.ctx.storage.getAlarm();
+            if (!a) await this.ctx.storage.setAlarm(Date.now() + 60);
+          } catch (e) {
+            console.error('[vq] getAlarm/setAlarm lỗi:', e && e.message);
+          }
+        }
         return db;
       })();
     }
@@ -165,6 +187,7 @@ export class VQApp {
     if (!this.db) return;
     try {
       await this.ctx.storage.put('db', this.db);
+      await this.ctx.storage.put('rt', { auto: this.auto, paused: this.paused });
     } catch (e) {
       console.error('[vq] storage.put lỗi:', e && e.message);
     }
@@ -1067,6 +1090,28 @@ export class VQApp {
 
     if (path === '/api/admin/settings') {
       return json(await this.updateSettings(body.settings || {}));
+    }
+
+    if (path === '/api/admin/session/delete') {
+      // Xoá MỘT phiên theo id (dọn phiên test / phiên rác) — không đụng
+      // kho hay các phiên khác. Nếu đúng phiên hiện tại → current về null.
+      if (this.spinning || this.auto) return fail('Hãy dừng vòng quay trước.', 409);
+      const sid = String(body.session_id || '').trim();
+      if (!sid) return fail('Thiếu session_id.', 400);
+      const row = S.sessionById(this.db, sid);
+      if (!row) return fail('Không tìm thấy phiên.', 404);
+      const users = (row.clients || []).map((c) => c.user);
+      S.warehouseRemove(this.db, null, users);
+      S.deleteSession(this.db, sid);
+      if (this.sessionId() === sid) {
+        this.db.currentId = null;
+        // phiên còn lại gần nhất thành phiên hiện tại
+        const rest = S.sessionList(this.db);
+        if (rest.length) this.db.currentId = rest[0].id;
+      }
+      await this.save();
+      this.pushState();
+      return json({ ok: true, deleted: sid });
     }
 
     if (path === '/api/admin/reset') {
