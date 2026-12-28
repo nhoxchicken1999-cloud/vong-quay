@@ -337,13 +337,30 @@ section('16. Kho khách hàng, mã đài & đợt');
   eq(p.name, 'Ryder', 'parseStaffLine tên');
   eq(p.station, 's1c8885', 'parseStaffLine mã đài');
 
-  // 15 nhân viên của cửa hàng nhận đúng dải mã
+  // 15 nhân viên của cửa hàng nhận đúng BẢNG MÃ CHUẨN (bỏ trống 8895-8897, 8899-8900)
   const roster = ['Ryder', 'Katty', 'Ronny', 'Minzi', 'Anthony', 'Rey', 'Jax',
     'Xeng', 'Ria', 'Hari', 'ZIGA', 'LEENG', 'XIAN', 'William', 'Keisha'];
+  const CANON = ['s1c8885', 's1c8886', 's1c8887', 's1c8888', 's1c8889',
+    's1c8890', 's1c8891', 's1c8892', 's1c8893', 's1c8894',
+    's1c8898', 's1c8901', 's1c8902', 's1c8903', 's1c8904'];
   const st15 = C.createSession(roster, ['u1']);
-  eq(st15.staff.map(s => s.station).join(','),
-     Array.from({ length: 15 }, (_, i) => 's1c' + (8885 + i)).join(','),
-     '15 nhân viên nhận s1c8885–s1c8899');
+  eq(st15.staff.map(s => s.station).join(','), CANON.join(','),
+    '15 nhân viên nhận đúng bảng mã đài chuẩn');
+  eq(C.stationFor('ANTHONY'), 's1c8889', 'stationFor không phân biệt hoa thường');
+  eq(C.stationFor('  ziga  '), 's1c8898', 'stationFor bỏ khoảng trắng');
+  eq(C.stationFor('NgườiLạ'), '', 'stationFor tên lạ rỗng');
+  eq(C.pickStation('Ryder', ['s1c8885']), '', 'pickStation bỏ mã đã dùng');
+  const stMix = C.createSession(['Ryder', 'NgườiLạ'], ['u1']);
+  eq(stMix.staff[0].station, 's1c8885', 'tên chuẩn dùng bảng mã');
+  ok(/^s1c\d+$/.test(stMix.staff[1].station) && stMix.staff[1].station !== 's1c8885',
+    'tên lạ tự cấp mã không trùng', stMix.staff[1].station);
+  let sameOrder = 0;
+  for (let i = 0; i < 300; i++) {
+    const stSh = C.createSession(STAFF(8), CLIENTS(1));
+    const p = C.planSpin(stSh);
+    if (p.wheelIds.join(',') === stSh.pool.join(',')) sameOrder++;
+  }
+  ok(sameOrder < 10, 'thứ tự lát vòng quay được xáo trộn mỗi lượt', 'sameOrder=' + sameOrder);
 
   // đợt: quay hết → advanceCycle nạp lại từ đầu, vòng về 1, đủ nhân viên
   const st = C.createSession(roster.slice(0, 4), CLIENTS(9));

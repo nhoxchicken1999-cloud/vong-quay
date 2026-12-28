@@ -187,9 +187,24 @@ Có thể mở thẳng bằng đường dẫn: `http://localhost:8080/admin?t=<t
 - Bản ghi gốc **không bao giờ bị xoá**.
 
 ### Mã đài nhân viên
-- Mỗi nhân viên được gắn **mã đài tự động** dạng `s1c` + số tăng dần (mặc định bắt đầu `s1c8885`).
+- Mỗi nhân viên được gắn **mã đài tự động**. Với danh sách nhân viên của cửa hàng, mã được lấy từ **bảng mã chuẩn** (không phân biệt hoa/thường):
+
+| Nhân viên | Mã đài | | Nhân viên | Mã đài |
+|---|---|---|---|---|
+| Ryder | `s1c8885` | | Hari | `s1c8894` |
+| Katty | `s1c8886` | | ZIGA | `s1c8898` |
+| Ronny | `s1c8887` | | LEENG | `s1c8901` |
+| Minzi | `s1c8888` | | XIAN | `s1c8902` |
+| Anthony | `s1c8889` | | William | `s1c8903` |
+| Rey | `s1c8890` | | Keisha | `s1c8904` |
+| Jax | `s1c8891` | | | |
+| Xeng | `s1c8892` | | | |
+| Ria | `s1c8893` | | | |
+
+- Tên **không có trong bảng** → tự cấp mã kế tiếp dạng `s1c` + số tăng dần (bắt đầu `s1c8885`), bỏ qua mã đã dùng.
 - Mã đài cố định theo nhân viên trong suốt phiên, hiện ở cột **Mã đài** (Admin) và trong danh sách kết quả.
-- Nhân viên thêm thủ công giữa phiên nhận mã kế tiếp; mã đã cấp **không bao giờ trùng**.
+- Sửa dữ liệu cũ về bảng chuẩn: `POST /api/admin/stations/fix` (cần quyền admin) — cập nhật mã đài của toàn bộ nhân viên trong mọi phiên; lịch sử & dòng copy tự đúng theo.
+- Mã đã cấp **không bao giờ trùng**.
 
 ### Nhân viên
 - Mỗi vòng, **tất cả nhân viên đều có mặt trên vòng quay**.

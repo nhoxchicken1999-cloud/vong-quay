@@ -57,6 +57,50 @@
   var STATION_PREFIX = 's1c';
   var STATION_START = 8885;
 
+  /** Bảng mã đài CHUẨN của cửa hàng (so khớp không phân biệt hoa/thường). */
+  var STATION_MAP = Object.freeze({
+    ryder: 's1c8885',
+    katty: 's1c8886',
+    ronny: 's1c8887',
+    minzi: 's1c8888',
+    anthony: 's1c8889',
+    rey: 's1c8890',
+    jax: 's1c8891',
+    xeng: 's1c8892',
+    ria: 's1c8893',
+    hari: 's1c8894',
+    ziga: 's1c8898',
+    leeng: 's1c8901',
+    xian: 's1c8902',
+    william: 's1c8903',
+    keisha: 's1c8904'
+  });
+
+  /** Mã đài chuẩn theo tên nhân viên (hoặc '' nếu không có trong bảng). */
+  function stationFor(name) {
+    var k = String(name == null ? '' : name).trim().toLowerCase();
+    return k && Object.prototype.hasOwnProperty.call(STATION_MAP, k) ? STATION_MAP[k] : '';
+  }
+
+  /** Mã đài chuẩn nếu chưa bị người khác dùng; ngược lại ''. */
+  function pickStation(name, taken) {
+    var code = stationFor(name);
+    if (!code) return '';
+    var has = (taken || []).map(function (t) { return String(t).toLowerCase(); }).indexOf(code.toLowerCase()) >= 0;
+    return has ? '' : code;
+  }
+
+  /** Fisher–Yates xáo trộn tại chỗ bằng crypto (mỗi hoán vị đồng xác suất). */
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = randInt(i + 1);
+      var t = list[i];
+      list[i] = list[j];
+      list[j] = t;
+    }
+    return list;
+  }
+
   /** Tách mã đài 's1c8898' → { pre: 's1c', num: 8898 }. */
   function stationParts(code) {
     var m = /^([A-Za-z]*\d*[A-Za-z])(\d+)$/.exec(String(code || '').trim());
@@ -149,7 +193,8 @@
     });
     staff.forEach(function (x) {
       if (!x.station) {
-        x.station = nextStationCode(taken);
+        // ① bảng mã đài chuẩn theo tên → ② tuần tự nếu tên lạ
+        x.station = pickStation(x.name, taken) || nextStationCode(taken);
         taken.push(x.station);
       }
     });
@@ -253,12 +298,16 @@
   function planSpin(state) {
     if (!state || state.status === 'idle') return null;
     if (!state.pool.length || !state.queue.length) return null;
-    var wheelIds = state.pool.slice();
+    // Xáo trộn thứ tự lát trên vòng quay mỗi lượt (crypto) → vị trí nhân viên
+    // luôn đổi mỗi vòng, không còn "vòng nào cũng giống nhau".
+    var wheelIds = shuffle(state.pool.slice());
     var idx = randInt(wheelIds.length);
     var staffId = wheelIds[idx];
     var staff = staffById(state, staffId);
     if (!staff) return null;
+    // Rút ngẫu nhiên 1 khách từ hàng chờ bằng chỉ số đồng đều (O(1)).
     var userIdx = randInt(state.queue.length);
+    var user = state.queue[userIdx];
     return {
       token: uid('tk'),
       round: state.round,
@@ -268,7 +317,7 @@
       staffId: staffId,
       staffName: staff.name,
       userIndex: userIdx,
-      user: state.queue[userIdx],
+      user: user,
       staffTotalAfter: (state.totals[staffId] || 0) + 1
     };
   }
@@ -512,7 +561,7 @@
       // bổ sung mã đài cho staff/history cũ
       var taken = raw.staff.filter(function (x) { return x.station; }).map(function (x) { return x.station; });
       raw.staff.forEach(function (x) {
-        if (!x.station) { x.station = nextStationCode(taken); taken.push(x.station); }
+        if (!x.station) { x.station = pickStation(x.name, taken) || nextStationCode(taken); taken.push(x.station); }
       });
       raw.history.forEach(function (h) {
         h.cycle = h.cycle || 1;
@@ -575,6 +624,10 @@
     randFloat: randFloat,
     normalizeList: normalizeList,
     emptySettings: emptySettings,
+    STATION_MAP: STATION_MAP,
+    stationFor: stationFor,
+    pickStation: pickStation,
+    shuffle: shuffle,
     stationParts: stationParts,
     nextStationCode: nextStationCode,
     normStation: normStation,

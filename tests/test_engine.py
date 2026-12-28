@@ -616,14 +616,35 @@ try:
     ok(engine.parse_staff_line("Katty") == ("Katty", ""),
        "parse_staff_line không mã đài → để trống")
 
-    # danh sách 15 nhân viên của cửa hàng
+    # danh sách 15 nhân viên của cửa hàng → ĐÚNG bảng mã đài chuẩn
     roster = ["Ryder", "Katty", "Ronny", "Minzi", "Anthony", "Rey", "Jax",
               "Xeng", "Ria", "Hari", "ZIGA", "LEENG", "XIAN", "William", "Keisha"]
+    canon = ["s1c8885", "s1c8886", "s1c8887", "s1c8888", "s1c8889",
+             "s1c8890", "s1c8891", "s1c8892", "s1c8893", "s1c8894",
+             "s1c8898", "s1c8901", "s1c8902", "s1c8903", "s1c8904"]
     st15 = engine.create_session(roster, [{"id": "c1", "user": "u1", "phone": ""}])
-    ok([s["station"] for s in st15["staff"]] ==
-       ["s1c%04d" % n for n in range(8885, 8900)],
-       "15 nhân viên nhận đúng dải s1c8885–s1c8899",
+    ok([s["station"] for s in st15["staff"]] == canon,
+       "15 nhân viên nhận đúng bảng mã đài chuẩn",
        [s["station"] for s in st15["staff"]])
+    ok(engine.station_for("ANTHONY") == "s1c8889", "station_for không phân biệt hoa thường")
+    ok(engine.station_for("REY") == "s1c8890", "station_for REY")
+    ok(engine.station_for("NgườiLạ") == "", "station_for tên lạ → rỗng")
+    ok(engine.pick_station("Ryder", ["s1c8885"]) == "", "pick_station bỏ mã đã dùng")
+    st_mix = engine.create_session(["Ryder", "NgườiLạ"],
+                                   [{"id": "c1", "user": "u1", "phone": ""}])
+    ok(st_mix["staff"][0]["station"] == "s1c8885", "tên chuẩn dùng bảng mã")
+    ok(st_mix["staff"][1]["station"].startswith("s1c") and
+       st_mix["staff"][1]["station"] != "s1c8885",
+       "tên lạ tự cấp mã không trùng", st_mix["staff"][1]["station"])
+    # xáo trộn vòng quay: thứ tự lát đổi mỗi lượt
+    same_order = 0
+    for _ in range(300):
+        st_sh = engine.create_session(["NV%d" % i for i in range(8)],
+                                      [{"id": "c1", "user": "u1", "phone": ""}])
+        p = engine.plan_spin(st_sh)
+        if p["wheelIds"] == st_sh["pool"]:
+            same_order += 1
+    ok(same_order < 10, "thứ tự lát vòng quay được xáo trộn mỗi lượt", same_order)
 finally:
     db2.close()
 

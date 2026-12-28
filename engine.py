@@ -35,6 +35,48 @@ STATION_PREFIX = "s1c"
 STATION_START = 8885
 _STATION_RE = re.compile(r"^(?P<pre>[A-Za-z]*\d*[A-Za-z])(?P<num>\d+)$")
 
+# BẢNG MÃ ĐÀI CHUẨN của cửa hàng (tên → mã chuyển đài).
+# So khớp KHÔNG phân biệt hoa/thường (ANTHONY = Anthony, REY = Rey).
+STATION_MAP = {
+    "ryder": "s1c8885",
+    "katty": "s1c8886",
+    "ronny": "s1c8887",
+    "minzi": "s1c8888",
+    "anthony": "s1c8889",
+    "rey": "s1c8890",
+    "jax": "s1c8891",
+    "xeng": "s1c8892",
+    "ria": "s1c8893",
+    "hari": "s1c8894",
+    "ziga": "s1c8898",
+    "leeng": "s1c8901",
+    "xian": "s1c8902",
+    "william": "s1c8903",
+    "keisha": "s1c8904",
+}
+
+
+def station_for(name):
+    """Mã đài chuẩn theo tên nhân viên (hoặc '' nếu không có trong bảng)."""
+    return STATION_MAP.get(str(name or "").strip().lower(), "")
+
+
+def pick_station(name, taken=None):
+    """Mã đài chuẩn nếu chưa bị người khác dùng; ngược lại ''."""
+    code = station_for(name)
+    if not code:
+        return ""
+    taken_l = {str(t).lower() for t in (taken or ())}
+    return "" if code.lower() in taken_l else code
+
+
+def shuffle_list(items):
+    """Fisher–Yates xáo trộn tại chỗ bằng secrets (mỗi hoán vị đồng xác suất)."""
+    for i in range(len(items) - 1, 0, -1):
+        j = rand_int(i + 1)
+        items[i], items[j] = items[j], items[i]
+    return items
+
 
 # ─────────────────────────── Tiện ích ───────────────────────────
 
@@ -215,7 +257,8 @@ def parse_staff(text, case_insensitive=False):
     # Lượt 2: gắn mã cho người chưa có
     for name, code in rows:
         if not code:
-            code = next_station_code(taken)
+            # ① bảng mã đài chuẩn theo tên → ② tuần tự nếu tên lạ
+            code = pick_station(name, taken) or next_station_code(taken)
             taken.add(code.lower())
             auto_coded += 1
         out.append({"id": uid("st"), "name": name, "code": code})
@@ -360,7 +403,8 @@ def create_session(staff_names, clients, settings=None):
     staff = []
     for it in items:
         if not it["station"]:
-            it["station"] = next_station_code(taken)
+            # ① bảng mã đài chuẩn theo tên → ② tuần tự nếu tên lạ
+            it["station"] = pick_station(it["name"], taken) or next_station_code(taken)
             taken.add(it["station"].lower())
         staff.append({"id": uid("st"), "name": it["name"],
                       "station": it["station"], "total": 0})
@@ -471,12 +515,15 @@ def plan_spin(state):
         return None
     if not state.get("pool") or not state.get("queue"):
         return None
-    wheel_ids = list(state["pool"])
+    # Xáo trộn thứ tự lát trên vòng quay mỗi lượt (secrets) → vị trí nhân viên
+    # luôn đổi mỗi vòng, không còn "vòng nào cũng giống nhau".
+    wheel_ids = shuffle_list(list(state["pool"]))
     idx = rand_int(len(wheel_ids))
     sid = wheel_ids[idx]
     staff = staff_by_id(state, sid)
     if not staff:
         return None
+    # Rút ngẫu nhiên 1 khách từ hàng chờ bằng chỉ số đồng đều (O(1)).
     cidx = rand_int(len(state["queue"]))
     client = state["queue"][cidx]
     return {

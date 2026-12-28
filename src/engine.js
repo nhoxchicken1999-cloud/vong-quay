@@ -13,6 +13,44 @@ export const REVEAL_OPTIONS = [2000, 3000, 5000];
 export const STATION_PREFIX = 's1c';
 export const STATION_START = 8885;
 
+/**
+ * BẢNG MÃ ĐÀI CHUẨN của cửa hàng (tên → mã chuyển đài).
+ * So khớp KHÔNG phân biệt hoa/thường (ANTHONY = Anthony, REY = Rey).
+ * Chỉ dùng khi nhân viên chưa có mã tường minh; tên lạ vẫn tự cấp
+ * bằng nextStationCode() để không bao giờ bị rỗng mã.
+ */
+export const STATION_MAP = Object.freeze({
+  ryder: 's1c8885',
+  katty: 's1c8886',
+  ronny: 's1c8887',
+  minzi: 's1c8888',
+  anthony: 's1c8889',
+  rey: 's1c8890',
+  jax: 's1c8891',
+  xeng: 's1c8892',
+  ria: 's1c8893',
+  hari: 's1c8894',
+  ziga: 's1c8898',
+  leeng: 's1c8901',
+  xian: 's1c8902',
+  william: 's1c8903',
+  keisha: 's1c8904',
+});
+
+/** Mã đài chuẩn theo tên nhân viên (hoặc '' nếu không có trong bảng). */
+export function stationFor(name) {
+  const k = String(name == null ? '' : name).trim().toLowerCase();
+  return k && Object.prototype.hasOwnProperty.call(STATION_MAP, k) ? STATION_MAP[k] : '';
+}
+
+/** Mã đài chuẩn, nếu mã đó chưa bị người khác dùng; ngược lại ''. */
+export function pickStation(name, taken = new Set()) {
+  const code = stationFor(name);
+  if (!code) return '';
+  const k = code.toLowerCase();
+  return taken && taken.has(k) ? '' : code;
+}
+
 const STATION_RE = /^([A-Za-z]*\d*[A-Za-z])(\d+)$/;
 const PHONE_RE = /^[+()\d][\d\s().-]{4,}$/;
 const TAU = Math.PI * 2;
@@ -254,7 +292,8 @@ export function parseStaff(text, caseInsensitive = false) {
   for (const r of rows) {
     let code = r.code;
     if (!code) {
-      code = nextStationCode(taken);
+      // ① bảng mã đài chuẩn theo tên → ② tuần tự nếu tên lạ
+      code = pickStation(r.name, taken) || nextStationCode(taken);
       taken.add(code.toLowerCase());
       autoCoded++;
     }
@@ -384,7 +423,8 @@ export function createSession(staffNames, clients, settings) {
   const staff = [];
   for (const it of items) {
     if (!it.station) {
-      it.station = nextStationCode(taken);
+      // ① bảng mã đài chuẩn theo tên → ② tuần tự nếu tên lạ
+      it.station = pickStation(it.name, taken) || nextStationCode(taken);
       taken.add(it.station.toLowerCase());
     }
     staff.push({ id: uid('st'), name: it.name, station: it.station, total: 0 });
@@ -465,14 +505,28 @@ export function stats(state) {
 
 /* ─────────────────── Chọn & chốt kết quả ─────────────────── */
 
+/** Fisher–Yates xáo trộn tại chỗ bằng crypto (mỗi hoán vị đồng xác suất). */
+export function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    const t = list[i];
+    list[i] = list[j];
+    list[j] = t;
+  }
+  return list;
+}
+
 export function planSpin(state) {
   if (!isActive(state) || state.status === 'idle') return null;
   if (!state.pool || !state.pool.length || !state.queue || !state.queue.length) return null;
-  const wheelIds = state.pool.slice();
+  // Xáo trộn THỨ TỰ lát trên vòng quay mỗi lượt (crypto) → mỗi vòng mỗi lượt
+  // nhân viên nằm ở vị trí khác nhau, không còn cảnh "vòng nào cũng giống nhau".
+  const wheelIds = shuffle(state.pool.slice());
   const idx = randInt(wheelIds.length);
   const sid = wheelIds[idx];
   const staff = staffById(state, sid);
   if (!staff) return null;
+  // Rút ngẫu nhiên 1 khách từ hàng chờ bằng chỉ số đồng đều (O(1)).
   const cidx = randInt(state.queue.length);
   const client = state.queue[cidx];
   return {

@@ -402,7 +402,8 @@ export class VQApp {
     );
     for (const e of entries) {
       if (!e.station) {
-        e.station = E.nextStationCode(taken);
+        // ① bảng mã đài chuẩn theo tên → ② tuần tự nếu tên lạ
+        e.station = E.pickStation(e.name, taken) || E.nextStationCode(taken);
         taken.add(e.station.toLowerCase());
       }
     }
@@ -1028,6 +1029,27 @@ export class VQApp {
 
     if (path === '/api/admin/staff/remove') {
       return json(await this.staffRemove(body.ids || null, body.names || null));
+    }
+
+    /* ── Sửa mã đài theo BẢNG CHUẨN (chạy 1 lần để sửa dữ liệu cũ) ── */
+    if (path === '/api/admin/stations/fix') {
+      let changed = 0;
+      const sessions = this.db.sessions || [];
+      for (const s of sessions) {
+        for (const st of s.staff || []) {
+          const want = E.stationFor(st.name);
+          if (want && st.station !== want) {
+            st.station = want;
+            changed++;
+          }
+        }
+      }
+      if (changed) {
+        for (const s of sessions) s.updatedAt = E.nowMs();
+        await this.save();
+        this.pushState();
+      }
+      return json({ ok: true, changed: changed, sessions: sessions.length });
     }
 
     /* ── Khách trong hàng chờ ── */

@@ -271,7 +271,8 @@ class App:
             taken = {s.get("station", "").lower() for s in st.get("staff", []) if s.get("station")}
             for e in entries:
                 if not e.get("station"):
-                    e["station"] = engine.next_station_code(taken)
+                    e["station"] = (engine.pick_station(e.get("name"), taken)
+                                    or engine.next_station_code(taken))
                     taken.add(e["station"].lower())
             added = dbmod.add_staff(self.db, sid, entries)
             self.push_state()
